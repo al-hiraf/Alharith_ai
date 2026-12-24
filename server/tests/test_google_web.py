@@ -131,3 +131,12 @@ def test_no_google_for_disabled_or_temporary_password(app, user, client):
     app.db.execute("UPDATE users SET disabled=1 WHERE id=?", (user["id"],))
     assert callback(client, start(client)).headers["location"] == "/?google=unlinked"
     assert client.get("/api/me").status_code == 401
+
+
+def test_render_tls_proxy_requires_platform_and_exact_host(client, monkeypatch):
+    forwarded = {"X-Forwarded-Proto": "https"}
+    assert client.get("http://rafiq.example/api/setup-state", headers=forwarded).json()["google_web"] is False
+    monkeypatch.setenv("RENDER", "true")
+    assert client.get("http://rafiq.example/api/setup-state", headers=forwarded).json()["google_web"] is True
+    assert client.get("http://other.example/api/setup-state", headers=forwarded).json()["google_web"] is False
+    assert client.get("http://rafiq.example/api/setup-state", headers={"X-Forwarded-Proto": "https,http"}).json()["google_web"] is False
