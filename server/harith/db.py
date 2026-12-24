@@ -292,6 +292,12 @@ MIGRATIONS: list[str] = [
     CREATE TABLE prayer_cache(city TEXT NOT NULL, day TEXT NOT NULL, timings TEXT NOT NULL,
         fetched_at TEXT NOT NULL, PRIMARY KEY(city, day));
     """,
+    # 20 — Opt-in web Google identities. Independent of Gmail mailbox data.
+    """
+    CREATE TABLE google_web_links(
+        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        subject TEXT NOT NULL UNIQUE, email TEXT NOT NULL, created_at TEXT NOT NULL);
+    """,
 ]
 
 

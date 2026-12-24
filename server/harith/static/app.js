@@ -52,9 +52,8 @@ try { const th = localStorage.getItem('harith_theme'); if (th) document.document
 function setBrand(b) {
   if (b === 'classic') document.documentElement.dataset.brand = 'classic'; else delete document.documentElement.dataset.brand;
   try { b === 'classic' ? localStorage.setItem('harith_brand', 'classic') : localStorage.removeItem('harith_brand'); } catch (e) {}
-  if (b !== 'classic') setAccent('gold');  // الهوية الجديدة لها ألوانها الثابتة
+  try { setAccent(localStorage.getItem(accentKey())); } catch (e) { setAccent(null); }
 }
-try { setBrand(localStorage.getItem('harith_brand')); } catch (e) {}
 const isClassic = () => document.documentElement.dataset.brand === 'classic';
 /** شعار رفيق: الجديد (فاتح/داكن تلقائيًا) أو الكلاسيكي حسب الهوية المختارة */
 function brandMark(size) {
@@ -69,12 +68,18 @@ function brandLogo(cls) {
     el('img', { class: 'bm-new bm-light', src: '/static/brand/rafiq-logo.png', alt: '' }),
     el('img', { class: 'bm-classic', src: '/static/classic-logo.svg', alt: '' }));
 }
-const ACCENTS = [['gold', 'ذهبي', '#C6A15B'], ['indigo', 'نيلي', '#4F46E5'], ['emerald', 'زمردي', '#2E8B6E'], ['navy', 'أزرق', '#3E6FB0'], ['burgundy', 'عنابي', '#9E3B4A'], ['sand', 'رملي', '#B08968'], ['graphite', 'رمادي', '#6E6E6E']];
+const ACCENTS = [
+  ['gold','ذهبي','Gold','#E8A93A'], ['indigo','نيلي','Indigo','#4F46E5'], ['emerald','زمردي','Emerald','#2E8B6E'],
+  ['navy','أزرق','Blue','#3E6FB0'], ['burgundy','عنابي','Burgundy','#9E3B4A'], ['sand','رملي','Sand','#B08968'],
+  ['graphite','رمادي','Gray','#6E6E6E']
+];
+const accentKey = () => isClassic() ? 'harith_accent' : 'harith_rafiq_accent';
 function setAccent(a) {
-  if (a && a !== 'gold') document.documentElement.dataset.accent = a; else delete document.documentElement.dataset.accent;
-  try { a && a !== 'gold' ? localStorage.setItem('harith_accent', a) : localStorage.removeItem('harith_accent'); } catch (e) {}
+  const choice = ACCENTS.some(([id]) => a === id) && a !== 'gold' ? a : '';
+  if (choice) document.documentElement.dataset.accent = choice; else delete document.documentElement.dataset.accent;
+  try { choice ? localStorage.setItem(accentKey(), choice) : localStorage.removeItem(accentKey()); } catch (e) {}
 }
-try { setAccent(localStorage.getItem('harith_accent')); } catch (e) {}
+try { setBrand(localStorage.getItem('harith_brand')); } catch (e) {}
 
 // ——— أدوات DOM
 function el(tag, attrs, ...kids) {
@@ -225,8 +230,8 @@ async function render() {
           ...[['rafiq', LANG === 'ar' ? 'هوية رفيق' : 'Rafiq'], ['classic', LANG === 'ar' ? 'كلاسيكية' : 'Classic']].map(([id, label]) =>
             el('button', { class: 'btn sm' + ((isClassic() ? 'classic' : 'rafiq') === id ? ' primary' : ''), 'aria-pressed': String((isClassic() ? 'classic' : 'rafiq') === id),
               onclick: () => { setBrand(id); render(); } }, label))),
-        !isClassic() ? null : el('div', { class: 'accent-row', role: 'group', 'aria-label': LANG === 'ar' ? 'الألوان' : 'Colors' }, ...ACCENTS.map(([id, ar, hex]) =>
-          el('button', { class: 'accent-dot', style: `background:${hex}`, title: ar, 'aria-label': ar,
+        !isClassic() ? null : el('div', { class: 'accent-row', role: 'group', 'aria-label': LANG === 'ar' ? 'الألوان' : 'Colors' }, ...ACCENTS.map(([id, ar, en, hex]) =>
+          el('button', { class: 'accent-dot', style: `background:${hex}`, title: LANG === 'ar' ? ar : en, 'aria-label': LANG === 'ar' ? ar : en,
             'aria-pressed': String((document.documentElement.dataset.accent || 'gold') === id), onclick: () => { setAccent(id); render(); } }))),
         el('button', { class: 'btn sm ghost', onclick: async () => { await unsubscribeWebPush(); await api('POST', '/api/logout', {}); state.me = null; state.unread = 0; lastNotice = 0; render(); } }, t('logout')))));
   const main = el('main', { class: 'main', id: 'main', tabindex: '-1' });
@@ -246,11 +251,40 @@ async function render() {
   try { main.replaceChildren(await view()); main.removeAttribute('aria-busy'); } catch (e) { if (e.message !== '401') main.replaceChildren(el('p', { class: 'muted' }, e.message)); }
 }
 
-function toggleTheme() {
-  const cur = document.documentElement.dataset.theme;
-  const next = cur === 'light' ? 'dark' : cur === 'dark' ? '' : (matchMedia('(prefers-color-scheme: light)').matches ? 'dark' : 'light');
+function setTheme(next) {
   if (next) document.documentElement.dataset.theme = next; else delete document.documentElement.dataset.theme;
   try { next ? localStorage.setItem('harith_theme', next) : localStorage.removeItem('harith_theme'); } catch (e) {}
+  document.querySelectorAll('[data-theme-choice]').forEach((btn) => {
+    const selected = btn.dataset.themeChoice === next;
+    btn.setAttribute('aria-pressed', String(selected));
+    btn.classList.toggle('primary', selected);
+  });
+}
+function toggleTheme() {
+  const cur = document.documentElement.dataset.theme;
+  setTheme(cur === 'light' ? 'dark' : cur === 'dark' ? '' : (matchMedia('(prefers-color-scheme: light)').matches ? 'dark' : 'light'));
+}
+function appearanceSettings() {
+  const L = (ar, en) => LANG === 'ar' ? ar : en;
+  const modes = [['', 'حسب الجهاز', 'System'], ['light', 'فاتح', 'Light'], ['dark', 'داكن', 'Dark']];
+  const chosen = document.documentElement.dataset.theme || '';
+  const colors = el('div', { class: 'appearance-colors', role: 'group', 'aria-label': L('الألوان', 'Colors') });
+  for (const [id, ar, en, hex] of ACCENTS) {
+    const btn = el('button', { class: 'appearance-accent', type: 'button', 'aria-pressed': String((document.documentElement.dataset.accent || 'gold') === id),
+      onclick: () => {
+        setAccent(id);
+        for (const item of colors.children) item.setAttribute('aria-pressed', String(item === btn));
+        document.querySelectorAll('.accent-dot').forEach((dot, i) => dot.setAttribute('aria-pressed', String(ACCENTS[i][0] === id)));
+      } }, el('span', { class: 'appearance-dot', 'aria-hidden': 'true', style: `--swatch:${hex}` }), L(ar, en));
+    colors.append(btn);
+  }
+  return el('section', { class: 'card appearance-card', 'aria-labelledby': 'appearance-heading' },
+    el('h2', { id: 'appearance-heading' }, L('المظهر', 'Appearance')),
+    el('div', { class: 'appearance-modes', role: 'group', 'aria-label': L('وضع العرض', 'Display mode') },
+      ...modes.map(([key, ar, en]) => el('button', { type: 'button', class: 'btn sm' + (key === chosen ? ' primary' : ''),
+        'aria-pressed': String(key === chosen), 'data-theme-choice': key, onclick: () => setTheme(key) }, L(ar, en)))),
+    el('h3', {}, L('الألوان', 'Colors')), colors,
+    el('span', { class: 'muted small' }, L('يُحفظ اختيارك في هذا المتصفح.', 'Your choice is saved in this browser.')));
 }
 
 // ——— مركز الإشعارات: عدّاد غير المقروء، القائمة، فتح الصفحة المرتبطة، تحديد كمقروء، حذف
@@ -385,6 +419,51 @@ async function pollNotifications() {
 // رمز الإعداد الأول (من رابط أمر التثبيت ?setup=…)
 const SETUP_TOKEN = new URLSearchParams(location.search).get('setup') || '';
 
+const GOOGLE_RESULTS = {
+  cancelled: ['أُلغيت المتابعة باستخدام Google.', 'Google sign-in cancelled.'],
+  expired: ['انتهت محاولة الدخول باستخدام Google. حاول مرة أخرى.', 'Google sign-in expired. Try again.'],
+  failed: ['تعذّر الاتصال بـ Google. حاول مرة أخرى أو استخدم كلمة المرور.', 'Google sign-in failed. Try again or use your password.'],
+  unlinked: ['هذا الحساب غير مربوط. ادخل بكلمة مرور رفيق، ثم اربط Google من الإعدادات.', 'Account not linked. Sign in with your Rafiq password, then link Google in Settings.'],
+  conflict: ['تعذّر الربط. يوجد ربط سابق لأحد الحسابين.', 'Could not link. One of the accounts already has a link.'],
+  linked: ['تم ربط Google لتسجيل الدخول.', 'Google sign-in linked.']
+};
+let googleResult = new URLSearchParams(location.search).get('google') || '';
+if (googleResult) {
+  const clean = new URL(location.href);
+  clean.searchParams.delete('google');
+  history.replaceState(history.state, '', clean);
+}
+function googleResultNote() {
+  const note = Object.hasOwn(GOOGLE_RESULTS, googleResult) ? GOOGLE_RESULTS[googleResult] : null;
+  return note ? el('p', { class: 'google-notice', role: 'status' }, note[LANG === 'ar' ? 0 : 1]) : null;
+}
+async function googleStart(options) {
+  const {url} = await api('POST', '/api/public/google/web/start', options);
+  const next = new URL(url);
+  if (next.origin !== 'https://accounts.google.com' || next.pathname !== '/o/oauth2/v2/auth') throw new Error('Invalid Google URL');
+  location.assign(next);
+}
+function googleSettings(gw) {
+  if (!gw || !(gw.configured || gw.email)) return null;
+  const L = (ar, en) => LANG === 'ar' ? ar : en;
+  const password = el('input', { type: 'password', autocomplete: 'current-password', dir: 'ltr', required: true, maxlength: 1024 });
+  const btn = el('button', { type: 'submit', class: 'btn ' + (gw.email ? 'danger' : 'primary') },
+    gw.email ? L('تأكيد فصل الدخول', 'Confirm unlink') : L('المتابعة إلى Google', 'Continue to Google'));
+  return el('section', { class: 'section' }, el('h2', {}, L('الدخول باستخدام Google', 'Sign in with Google')),
+    googleResultNote(),
+    gw.email ? el('p', { class: 'muted' }, L('الحساب المرتبط: ', 'Linked account: '), el('bdi', {}, gw.email)) :
+      el('p', { class: 'muted' }, L('اربطه مرة واحدة لتدخل به لاحقًا. لا يمنح رفيق صلاحية قراءة بريدك.', 'Link once to sign in later. This does not give Rafiq access to your inbox.')),
+    el('details', { class: 'google-settings' }, el('summary', {}, gw.email ? L('فصل حساب Google', 'Unlink Google') : L('ربط حساب Google', 'Link Google')),
+      el('form', { class: 'form-row', onsubmit: async (e) => {
+        e.preventDefault(); btn.disabled = true;
+        try {
+          if (gw.email) { await api('POST', '/api/google/web/unlink', {password: password.value}); googleResult = ''; toast('✓'); await render(); }
+          else await googleStart({link: true, password: password.value});
+        } catch (err) { btn.disabled = false; }
+        finally { password.value = ''; }
+      } }, el('label', { class: 'field' }, L('كلمة مرور رفيق الحالية', 'Current Rafiq password'), password), btn)));
+}
+
 // ——— الدخول والإعداد الأول
 async function loginView() {
   const st = await (await fetch('/api/setup-state')).json();
@@ -403,6 +482,11 @@ async function loginView() {
       state.me = (await api('GET', '/api/me')).user; lastNotice = 0; state.unread = 0; render(); refreshNotices(false).catch(() => {});
     } catch (err) {}
   };
+  const googleButton = el('button', { class: 'btn google-signin', type: 'button', onclick: async (e) => {
+    const button = e.currentTarget; button.disabled = true;
+    try { await googleStart({}); } catch (err) { button.disabled = false; }
+  } }, el('img', { src: '/static/brand/google-g.svg', width: '18', height: '18', alt: '' }),
+    LANG === 'ar' ? 'المتابعة باستخدام Google' : 'Continue with Google');
   return el('div', { class: 'login' }, el('div', { class: 'login-art', role: 'img', 'aria-label': 'زخرفة' }),
     el('form', { class: 'login-form', onsubmit: submit },
       brandLogo(),
@@ -411,7 +495,9 @@ async function loginView() {
       st.needs_setup ? el('label', { class: 'field' }, LANG === 'ar' ? 'الاسم' : 'Name', n) : null,
       el('label', { class: 'field' }, t('username'), u), el('label', { class: 'field' }, t('password'), p),
       el('button', { class: 'btn primary', type: 'submit' }, st.needs_setup ? t('create') : t('login')),
-      st.needs_setup ? restoreBox() : null));
+      st.needs_setup ? restoreBox() : null,
+      st.google_web ? el('p', { class: 'muted google-or' }, LANG === 'ar' ? 'أو' : 'or') : null,
+      st.google_web ? googleButton : null, googleResultNote()));
 }
 
 // خادم جديد: استيراد كل البيانات من نسخة احتياطية للخادم القديم
@@ -752,7 +838,8 @@ const VIEWS = {
   async settings() {
     const st = await api('GET', '/api/settings');
     const s = st.settings;
-    const gl = await api('GET', '/api/gmail/link/status').catch(() => null);
+    const [gl, gw] = await Promise.all([api('GET', '/api/gmail/link/status').catch(() => null),
+      api('GET', '/api/google/web/status').catch(() => null)]);
     const inp = (k, type, extra) => el('input', { type, value: s[k], ...extra, onchange: (e) => save({ [k]: type === 'number' ? Number(e.target.value) : e.target.value }) });
     const sw = (k, label) => el('label', { class: 'switch' }, label, el('input', { type: 'checkbox', checked: s[k], onchange: (e) => save({ [k]: e.target.checked }) }));
     const save = async (patch) => { await api('PUT', '/api/settings', patch); toast('✓'); };
@@ -774,13 +861,14 @@ const VIEWS = {
         const data = canvas.toDataURL('image/jpeg', 0.8); await save({ profile_photo: data }); photo.src = data; photo.style.display = 'block';
       } catch (e) { toast(L('لم تُحفظ الصورة، جرّب صورة أخرى', 'Photo not saved, try another image')); }
     }});
-    return el('div', {}, el('div', { class: 'page-head' }, el('h1', {}, t('settings'))),
+    return el('div', {}, el('div', { class: 'page-head' }, el('h1', {}, t('settings'))), appearanceSettings(),
       true ? el('button', { class: 'btn', onclick: () => go('scheduled') }, 'المهام الدورية والمجدولة') : null,
       true ? el('section', { class: 'section' }, el('h2', {}, L('الصورة الشخصية', 'Profile photo')), photo, photoInput,
         el('button', { class: 'btn primary', onclick: () => photoInput.click() }, L('تغيير الصورة', 'Change photo')),
         el('button', { class: 'btn', onclick: async () => { await save({ profile_photo: '' }); photo.src = ''; photo.style.display = 'none'; } }, L('إزالة الصورة', 'Remove photo')),
         el('p', { class: 'muted small' }, L('تُحفظ لحسابك فقط، وتُقص من المنتصف بشكل دائري.', 'Private to your account, cropped from the center.'))) : null,
       el('div', { class: 'grid grid-2' }, el('label', { class: 'field' }, L('الاسم', 'Name'), name), el('label', { class: 'field' }, L('المنطقة الزمنية', 'Time zone'), tz), el('label', { class: 'field' }, L('بريدك (اختياري — يظهر للمدير فقط، ويبقى غير موثّق)', 'Your email (optional, admin-only, stays unverified)'), email)),
+      googleSettings(gw),
       el('section', { class: 'section' }, el('h2', {}, L('الملخصات اليومية', 'Daily briefings')),
         sw('briefing_morning_enabled', L('الملخص الصباحي', 'Morning briefing')), el('div', { class: 'grid grid-2', style: 'margin:10px 0' },
           el('label', { class: 'field' }, L('وقت الملخص الصباحي', 'Morning time'), inp('briefing_time', 'time')), el('label', { class: 'field' }, L('وقت الخلاصة المسائية', 'Evening time'), inp('evening_time', 'time'))),

@@ -530,3 +530,42 @@ input.pick { width: auto; flex: none; accent-color: var(--gold); min-width: 18px
 @font-face { font-family: 'Thmanyah'; src: url(/static/fonts/thmanyah_sans_regular.woff2) format('woff2'); font-weight: 400; font-display: swap; }
 body, h1, h2, h3, .stat b { font-family: 'Thmanyah', Plex, Tajawal, system-ui, sans-serif; }
 h1, h2 { font-family: 'Thmanyah', Almarai, var(--font, Tajawal), system-ui, sans-serif; }
+
+/* Web parity: explicit appearance controls; brand, layout and default stay intact. */
+.appearance-card { margin: 14px 0 16px; border: 1px solid var(--line); display: grid; gap: 10px; }
+.appearance-modes { display: flex; gap: 6px; flex-wrap: wrap; }
+.appearance-modes .btn { min-height: 44px; }
+.appearance-colors { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 4px; max-width: 520px; }
+.appearance-accent { border: 0; background: transparent; display: grid; justify-items: center; align-content: center; gap: 6px;
+  padding: 6px 0; min-height: 48px; border-radius: 8px; cursor: pointer; color: var(--fg); font-size: 12px; }
+.appearance-dot { width: 24px; height: 24px; border-radius: 50%; background: var(--swatch); outline: 1px solid var(--line); outline-offset: 2px; }
+.appearance-accent[aria-pressed="true"] .appearance-dot { outline: 2px solid var(--gold-text); }
+.appearance-accent:focus-visible, .appearance-modes .btn:focus-visible, .google-signin:focus-visible { outline: 2px solid var(--gold-text); outline-offset: 2px; }
+@media (max-width: 355px) { .appearance-colors { grid-template-columns: repeat(4,minmax(0,1fr)); } }
+.login-form .google-signin { background: #fff; color: #1f1f1f; border-color: #747775; gap: 10px; min-height: 44px; font-weight: 600; }
+.google-or { text-align: center; margin: 2px 0; font-size: 14px; }
+.google-notice { margin: 3px 0; color: var(--fg); font-size: 14px; }
+.google-settings summary { cursor: pointer; color: var(--gold-text); padding-block: 8px; }
+.google-settings .form-row { max-width: 470px; padding: 8px 0; }
+
+/* Alternate accents use the Android palette without changing the underlying theme. */
+:root[data-accent="indigo"] { --accent-base: #4F46E5; --accent-light: #3B30C4; --accent-dark: #A9A3FF; --accent-soft-light: #ECEBFD; --accent-soft-dark: #25234A; --accent-on: #FFF; }
+:root[data-accent="emerald"] { --accent-base: #247457; --accent-light: #1D6650; --accent-dark: #74C9AA; --accent-soft-light: #E2F2EC; --accent-soft-dark: #1E3530; --accent-on: #FFF; }
+:root[data-accent="navy"] { --accent-base: #315F9D; --accent-light: #2C568F; --accent-dark: #93B6E8; --accent-soft-light: #E4ECF7; --accent-soft-dark: #1F2A3A; --accent-on: #FFF; }
+:root[data-accent="burgundy"] { --accent-base: #9E3B4A; --accent-light: #85303D; --accent-dark: #E09AA6; --accent-soft-light: #F6E4E7; --accent-soft-dark: #3A2226; --accent-on: #FFF; }
+:root[data-accent="sand"] { --accent-base: #B08968; --accent-light: #7D5A3C; --accent-dark: #D7B898; --accent-soft-light: #F3EAE1; --accent-soft-dark: #362C24; --accent-on: #1B1610; }
+:root[data-accent="graphite"] { --accent-base: #656565; --accent-light: #555555; --accent-dark: #C2C2C2; --accent-soft-light: #EDEDED; --accent-soft-dark: #2E2E2E; --accent-on: #FFF; }
+:root[data-accent]:not([data-brand="classic"]) {
+  --gold: var(--accent-base); --gold-text: var(--accent-dark); --gold-soft: var(--accent-soft-dark); --on-gold: var(--accent-on);
+  --g1: var(--accent-dark); --g2: var(--accent-base); --g3: var(--accent-light);
+  --hero-accent: var(--accent-dark); --hero-ink: #0A2530;
+}
+:root[data-accent][data-theme="light"]:not([data-brand="classic"]) { --gold-text: var(--accent-light); --gold-soft: var(--accent-soft-light); }
+@media (prefers-color-scheme: light) {
+  :root[data-accent]:not([data-brand="classic"]):not([data-theme="dark"]) { --gold-text: var(--accent-light); --gold-soft: var(--accent-soft-light); }
+}
+:root[data-accent]:not([data-brand="classic"]) .hero :is(h1 .name,.sum b) { color: var(--hero-accent); -webkit-text-fill-color: var(--hero-accent); }
+:root[data-accent]:not([data-brand="classic"]) .hero .btn.primary { background: var(--hero-accent); color: var(--hero-ink); }
+:root[data-accent]:not([data-brand="classic"]) .orb .core { background: radial-gradient(circle at 34% 28%, #FFF9ED, var(--g1) 38%, var(--g2) 72%, var(--g3)); }
+:root[data-accent]:not([data-brand="classic"]) .orb .aura { background: radial-gradient(circle, color-mix(in srgb, var(--g1) 45%, transparent), transparent 70%); }
+:root[data-accent]:not([data-brand="classic"]) .orb .ring { background: conic-gradient(from 0deg, transparent, var(--g1), var(--g2), transparent 70%); }

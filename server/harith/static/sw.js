@@ -9,7 +9,7 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/')) return;
+  if (e.request.method !== 'GET' || u.origin !== location.origin || (u.pathname.startsWith('/api/') || u.pathname.startsWith('/oauth/'))) return;
   // الشبكة أولًا (أحدث نسخة دائمًا)، والمخزّن فقط عند انقطاع الإنترنت
   e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => {
     if (r.ok && (u.pathname === '/' || u.pathname.startsWith('/static/'))) {

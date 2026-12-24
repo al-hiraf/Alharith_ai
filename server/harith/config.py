@@ -104,6 +104,9 @@ class Settings:
     google_client_id: str = ""         # ربط بريد قوقل لكل مستخدم (OAuth) — فارغ = معطل
     google_client_secret: str = ""
     google_oauth_redirect: str = ""    # فارغ = يُشتق من عنوان الخادم العام
+    google_web_client_id: str = ""     # Browser sign-in, separate from Gmail and Android credentials
+    google_web_client_secret: str = ""
+    google_web_redirect: str = ""
     token_enc_key: str = ""            # مفتاح Fernet لتشفير رموز قوقل المخزنة
     # حدود
     daily_cost_limit_usd: float = 2.0
@@ -192,6 +195,9 @@ def load_settings(env_file: str | None = None, **overrides) -> Settings:
         google_client_id=e("GOOGLE_CLIENT_ID", ""),
         google_client_secret=e("GOOGLE_CLIENT_SECRET", ""),
         google_oauth_redirect=e("GOOGLE_OAUTH_REDIRECT", ""),
+        google_web_client_id=e("GOOGLE_WEB_CLIENT_ID", ""),
+        google_web_client_secret=e("GOOGLE_WEB_CLIENT_SECRET", ""),
+        google_web_redirect=e("GOOGLE_WEB_REDIRECT", ""),
         token_enc_key=e("TOKEN_ENC_KEY", ""),
         daily_cost_limit_usd=_float("DAILY_COST_LIMIT_USD", 2.0),
         tool_timeout_s=_int("TOOL_TIMEOUT_S", 60),
