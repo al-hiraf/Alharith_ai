@@ -166,9 +166,9 @@ def create_app(app: Harith, manage_lifecycle: bool = True) -> Starlette:
         _set_cookie(req, resp, new_session(app.db, u["id"]))
         return resp
 
-    def _set_cookie(req: Request, resp: Response, token: str) -> None:
+    def _set_cookie(req: Request, resp: Response, token: str, *, force_secure: bool = False) -> None:
         resp.set_cookie(COOKIE, token, max_age=30 * 86400, httponly=True, samesite="strict",
-                        secure=req.url.scheme == "https", path="/")
+                        secure=force_secure or req.url.scheme == "https", path="/")
 
     async def apk_download(req: Request):
         # تقديم ملفات APK بـContent-Disposition: attachment — بعض متصفحات الجوال لا تبدأ التنزيل بدونه
@@ -854,7 +854,14 @@ def create_app(app: Harith, manage_lifecycle: bool = True) -> Starlette:
         return Response(page, media_type="text/html", status_code=200 if ok else 400)
 
     def _google_web_redirect(req: Request) -> str:
-        return google_web.redirect(req.url.hostname, req.url.scheme, req.url.port)
+        # Render terminates public HTTPS at its edge before forwarding HTTP.
+        # Only use that hop's TLS signal for the explicitly configured callback host.
+        import os
+        scheme = req.url.scheme
+        if (os.environ.get("RENDER") == "true" and scheme == "http"
+                and req.headers.get("x-forwarded-proto", "").strip().lower() == "https"):
+            scheme = "https"
+        return google_web.redirect(req.url.hostname, scheme, req.url.port)
 
     async def google_web_start(req: Request):
         # Both paths are same-origin JSON posts. No account is inferred from email.
@@ -948,7 +955,7 @@ def create_app(app: Harith, manage_lifecycle: bool = True) -> Starlette:
         prior = req.cookies.get(COOKIE)
         if prior:
             end_session(app.db, prior)
-        _set_cookie(req, resp, new_session(app.db, u["id"]))
+        _set_cookie(req, resp, new_session(app.db, u["id"]), force_secure=True)
         return resp
 
     async def gmail_oauth_callback(req: Request):
