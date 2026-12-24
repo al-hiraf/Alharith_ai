@@ -67,7 +67,11 @@ async def hikaya_redirect(request):
 
 
 def create_app(app: Harith, manage_lifecycle: bool = True) -> Starlette:
+    from . import google_web as gw
+
+    google_web = gw.GoogleWeb(app.s)
     login_limiter = RateLimiter(8, 300)
+    google_bind_limiter = RateLimiter(5, 300)
     # حدود عامة تحمي الخادم عند ١٠٠ مستخدم: لكل مستخدم، ولكل عنوان بلا دخول، وأضيق على المحادثة (تكلّف ذكاءً)
     user_limiter, anon_limiter, ai_limiter = RateLimiter(300, 60), RateLimiter(120, 60), RateLimiter(20, 60)
 
@@ -128,7 +132,8 @@ def create_app(app: Harith, manage_lifecycle: bool = True) -> Starlette:
         return J({"ok": True, "paused": app.is_paused(), "time": now_iso()})
 
     async def setup_state(req: Request):
-        return J({"needs_setup": app.db.one("SELECT 1 FROM users LIMIT 1") is None})
+        needs_setup = app.db.one("SELECT 1 FROM users LIMIT 1") is None
+        return J({"needs_setup": needs_setup, "google_web": not needs_setup and bool(_google_web_redirect(req))})
 
     def _setup_guard(req: Request) -> None:
         # على خادم عام: الإعداد الأول يحتاج رمزًا يطبعه أمر التثبيت (يمنع أي أحد يسبقك للإعداد)
@@ -848,9 +853,109 @@ def create_app(app: Harith, manage_lifecycle: bool = True) -> Starlette:
                 f"<p style='color:#a89f8d'>ارجع إلى تطبيق رفيق الآن.</p></div></body></html>")
         return Response(page, media_type="text/html", status_code=200 if ok else 400)
 
+    def _google_web_redirect(req: Request) -> str:
+        return google_web.redirect(req.url.hostname, req.url.scheme, req.url.port)
+
+    async def google_web_start(req: Request):
+        # Both paths are same-origin JSON posts. No account is inferred from email.
+        if req.headers.get("x-harith") != "1":
+            raise HTTPError(403, "طلب مرفوض")
+        redirect = _google_web_redirect(req)
+        if not redirect or not app.db.one("SELECT 1 FROM users LIMIT 1"):
+            raise HTTPError(503, "الدخول باستخدام Google غير مفعّل")
+        params = await body(req)
+        if not isinstance(params, dict):
+            raise HTTPError(400, "مدخلات غير صالحة")
+        user_id, session_hash = None, ""
+        if params.get("link") is True:
+            token = req.cookies.get(COOKIE)
+            u = user_for_session(app.db, token)
+            if not u:
+                raise HTTPError(401, "سجّل الدخول أولًا")
+            if app.db.get_setting(u["id"], "password_change_required", False):
+                raise HTTPError(403, "غيّر كلمة مرورك المؤقتة قبل ربط حساب Google")
+            if not google_bind_limiter.allow(str(u["id"])):
+                raise HTTPError(429, "محاولات كثيرة، انتظر 5 دقائق")
+            pw = params.get("password")
+            if not isinstance(pw, str) or len(pw) > 1024 or not verify_password(pw, u["password_hash"]):
+                raise HTTPError(403, "كلمة مرور رفيق الحالية غير صحيحة")
+            if app.db.one("SELECT 1 FROM google_web_links WHERE user_id=?", (u["id"],)):
+                raise HTTPError(409, "افصل الربط الحالي قبل ربط حساب Google آخر")
+            from hashlib import sha256
+            user_id, session_hash = u["id"], sha256(token.encode()).hexdigest()
+        result = google_web.start(redirect, user_id=user_id, session_hash=session_hash)
+        if not result:
+            raise HTTPError(429, "محاولات كثيرة، أعد المحاولة بعد قليل")
+        url, cookie = result
+        resp = J({"url": url})
+        resp.set_cookie(gw.COOKIE, cookie, max_age=gw.TTL, secure=True, httponly=True, samesite="lax", path="/")
+        return resp
+
+    async def google_web_status(req: Request, u: dict):
+        row = app.db.one("SELECT email FROM google_web_links WHERE user_id=?", (u["id"],))
+        return J({"configured": bool(_google_web_redirect(req)), "email": row["email"] if row else ""})
+
+    async def google_web_unlink(req: Request, u: dict):
+        session_user = user_for_session(app.db, req.cookies.get(COOKIE))
+        if not session_user or session_user["id"] != u["id"] or req.headers.get("x-harith") != "1":
+            raise HTTPError(403, "طلب مرفوض")
+        if not google_bind_limiter.allow(str(u["id"])):
+            raise HTTPError(429, "محاولات كثيرة، انتظر 5 دقائق")
+        params = await body(req)
+        pw = params.get("password") if isinstance(params, dict) else None
+        if not isinstance(pw, str) or len(pw) > 1024 or not verify_password(pw, u["password_hash"]):
+            raise HTTPError(403, "كلمة مرور رفيق الحالية غير صحيحة")
+        app.db.execute("DELETE FROM google_web_links WHERE user_id=?", (u["id"],))
+        return J({"ok": True})
+
+    async def google_web_callback(req: Request, state: str):
+        def done(result: str, *, settings: bool = False):
+            # The landing page is same-origin; no Google data or session token in the URL.
+            resp = RedirectResponse(f"/?google={result}" + ("#settings" if settings else ""), status_code=303,
+                                    headers={"Cache-Control": "no-store"})
+            resp.delete_cookie(gw.COOKIE, secure=True, httponly=True, samesite="lax", path="/")
+            return resp
+
+        redirect = _google_web_redirect(req)
+        flow = google_web.take(state, req.cookies.get(gw.COOKIE, "")) if redirect else None
+        if not flow:
+            return done("expired")
+        linking = flow.user_id is not None
+        if req.query_params.get("error"):
+            return done("cancelled", settings=linking)
+        identity = await google_web.identity(req.query_params.get("code", ""), flow, redirect)
+        if not identity:
+            return done("failed", settings=linking)
+        sub, email = identity
+        if linking:
+            # Check session again after returning from Google (logout/password change/disable can revoke it).
+            bound = app.db.one("SELECT 1 FROM sessions s JOIN users u ON u.id=s.user_id "
+                               "WHERE s.token_hash=? AND s.user_id=? AND s.expires_at>? AND u.disabled=0",
+                               (flow.session_hash, flow.user_id, now_iso()))
+            if not bound:
+                return done("expired")
+            try:
+                app.db.execute("INSERT INTO google_web_links(user_id,subject,email,created_at) VALUES(?,?,?,?)",
+                               (flow.user_id, sub, email, now_iso()))
+            except sqlite3.IntegrityError:
+                return done("conflict", settings=True)
+            return done("linked", settings=True)
+        u = app.db.one("SELECT u.id FROM google_web_links g JOIN users u ON g.user_id=u.id "
+                       "WHERE g.subject=? AND u.disabled=0", (sub,))
+        if not u or app.db.get_setting(u["id"], "password_change_required", False):
+            return done("unlinked")
+        resp = done("signed-in")
+        prior = req.cookies.get(COOKIE)
+        if prior:
+            end_session(app.db, prior)
+        _set_cookie(req, resp, new_session(app.db, u["id"]))
+        return resp
+
     async def gmail_oauth_callback(req: Request):
         err = req.query_params.get("error", "")
         state = req.query_params.get("state", "")
+        if state.startswith(gw.PREFIX):
+            return await google_web_callback(req, state)
         # مسار «المتابعة بحساب قوقل» (دخول/إنشاء حساب + ربط بريد معًا): يعود للتطبيق برابط rafiq://auth برمز استبدال
         if app.gmail.is_login_state(state):
             if err:
@@ -2027,6 +2132,9 @@ def create_app(app: Harith, manage_lifecycle: bool = True) -> Starlette:
         R("/api/team/my-tasks", team_my_tasks),
         R("/api/public/invite/{code}", public_invite, auth=False), R("/api/public/join", public_join, ["POST"], auth=False), R("/api/public/google/start", google_login_start, ["GET"], auth=False),
         R("/api/public/google/redeem", google_login_redeem, ["POST"], auth=False),
+        R("/api/public/google/web/start", google_web_start, ["POST"], auth=False),
+        R("/api/google/web/status", google_web_status),
+        R("/api/google/web/unlink", google_web_unlink, ["POST"]),
         R("/join/{code}", join_page, auth=False), R("/download", download_page, auth=False), R("/sw.js", sw_js, auth=False),
         R("/privacy", privacy_page, auth=False), R("/terms", terms_page, auth=False), R("/fonts", fonts_page, auth=False),
         R("/api/account/delete", account_delete, ["POST"]), R("/v1/chat/completions", ai_proxy, ["POST"]),
