@@ -530,6 +530,10 @@ input.pick { width: auto; flex: none; accent-color: var(--gold); min-width: 18px
 @font-face { font-family: 'Thmanyah'; src: url(/static/fonts/thmanyah_sans_regular.woff2) format('woff2'); font-weight: 400; font-display: swap; }
 body, h1, h2, h3, .stat b { font-family: 'Thmanyah', Plex, Tajawal, system-ui, sans-serif; }
 h1, h2 { font-family: 'Thmanyah', Almarai, var(--font, Tajawal), system-ui, sans-serif; }
+/* ثمانية في كل اللوحة: الكلمة الشعارية وبقية العناصر. وزن العناوين 400 لأن الخط بلا وزن عريض، والعريض المصطنع يشوّه الحروف */
+.wordmark, .brand b.wordmark, .login-form .brand b, .topbar .brand b, .brand-mark { font-family: 'Thmanyah', Tajawal, sans-serif !important; }
+h1, h2, h3, .wordmark, .brand b.wordmark, .login-form .brand b, .topbar .brand b { font-weight: 400; }
+body { font-synthesis: none; }
 
 /* Web parity: explicit appearance controls; brand, layout and default stay intact. */
 .appearance-card { margin: 14px 0 16px; border: 1px solid var(--line); display: grid; gap: 10px; }
@@ -569,3 +573,63 @@ h1, h2 { font-family: 'Thmanyah', Almarai, var(--font, Tajawal), system-ui, sans
 :root[data-accent]:not([data-brand="classic"]) .orb .core { background: radial-gradient(circle at 34% 28%, #FFF9ED, var(--g1) 38%, var(--g2) 72%, var(--g3)); }
 :root[data-accent]:not([data-brand="classic"]) .orb .aura { background: radial-gradient(circle, color-mix(in srgb, var(--g1) 45%, transparent), transparent 70%); }
 :root[data-accent]:not([data-brand="classic"]) .orb .ring { background: conic-gradient(from 0deg, transparent, var(--g1), var(--g2), transparent 70%); }
+
+/* ═════════════ الهوية المرجانية: كريمي ومرجاني وأسود مع الأيقونات المجسّمة. افتراضية، وبقية الألوان والكلاسيكية كما هي ═════════════ */
+:root[data-accent="coral"] { --accent-base: #D63A24; --accent-light: #C22F1C; --accent-dark: #FF8A74; --accent-soft-light: #FBE0D6; --accent-soft-dark: #3A211B; --accent-on: #FFF; }
+:root[data-accent="coral"]:not([data-brand="classic"]) {
+  --bg: #14110F; --surface: #211C19; --surface2: #2C2622; --line: #3C342E; --fg: #FBF1E1; --muted: #B9AC9C;
+  --glass: rgba(251,241,225,.05); --glass2: rgba(251,241,225,.02); --edge: rgba(251,241,225,.12); --brand-glow: rgba(232,69,47,.10);
+}
+@media (prefers-color-scheme: light) {
+  :root[data-accent="coral"]:not([data-brand="classic"]):not([data-theme="dark"]) {
+    --bg: #FBF1E1; --surface: #FFF9EF; --surface2: #F5E6D0; --line: #EAD9C0; --fg: #14110F; --muted: #6E6156;
+    --glass: #FFF9EF; --glass2: #FFF9EF; --edge: #EAD9C0; --brand-glow: rgba(232,69,47,.05);
+  }
+}
+:root[data-theme="light"][data-accent="coral"]:not([data-brand="classic"]) {
+  --bg: #FBF1E1; --surface: #FFF9EF; --surface2: #F5E6D0; --line: #EAD9C0; --fg: #14110F; --muted: #6E6156;
+  --glass: #FFF9EF; --glass2: #FFF9EF; --edge: #EAD9C0; --brand-glow: rgba(232,69,47,.05);
+}
+:root[data-accent="coral"]:not([data-brand="classic"]) .hero { background: #0B0908 !important; }
+:root[data-accent="coral"]:not([data-brand="classic"]) .hero::before { background-image: url(/static/brand/rafiq-mark-coral-dark.svg); }
+:root[data-accent="coral"]:not([data-brand="classic"]) .hero :is(h1 .name, .sum b) { color: #FF7A62; -webkit-text-fill-color: #FF7A62; }
+:root[data-accent="coral"]:not([data-brand="classic"]) .hero .btn.primary { background: #E8452F; color: #14110F; }
+:root[data-accent="coral"]:not([data-brand="classic"]) .orb .core { background: url(/static/icons3d/mic.webp) center/118% no-repeat; box-shadow: none; }
+:root[data-accent="coral"]:not([data-brand="classic"]) .orb .core svg { display: none; }
+:root[data-accent="coral"]:not([data-brand="classic"]) .orb .aura { background: radial-gradient(circle, rgba(232,69,47,.42), rgba(232,69,47,.05) 55%, transparent 70%); }
+:root[data-accent="coral"]:not([data-brand="classic"]) .login-art { background: #FBF1E1 url(/static/icons3d/mark.webp) no-repeat center/78%; }
+.bm .bm-coral { display: none; }
+:root[data-accent="coral"]:not([data-brand="classic"]) .bm.brand-mark .bm-new { display: none !important; }
+:root[data-accent="coral"]:not([data-brand="classic"]) .bm.brand-mark .bm-coral.bm-dark { display: block; }
+@media (prefers-color-scheme: light) {
+  :root[data-accent="coral"]:not([data-brand="classic"]):not([data-theme="dark"]) .bm.brand-mark .bm-coral.bm-dark { display: none; }
+  :root[data-accent="coral"]:not([data-brand="classic"]):not([data-theme="dark"]) .bm.brand-mark .bm-coral.bm-light { display: block; }
+}
+:root[data-theme="light"][data-accent="coral"]:not([data-brand="classic"]) .bm.brand-mark .bm-coral.bm-dark { display: none; }
+:root[data-theme="light"][data-accent="coral"]:not([data-brand="classic"]) .bm.brand-mark .bm-coral.bm-light { display: block; }
+.i3d { display: block; flex: none; object-fit: contain; }
+h1.with-3d { display: flex; align-items: center; gap: 8px; }
+h1.with-3d .i3d { margin-block: -10px; }
+.tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 16px 0 10px; }
+.tile { display: grid; justify-items: center; gap: 2px; border: 0; background: none; color: var(--fg); cursor: pointer; border-radius: 18px; padding: 6px 4px 10px; font-size: 15px; transition: transform .2s ease; }
+.tile:hover { transform: translateY(-3px); } .tile:focus-visible { outline: 2px solid var(--gold-text); }
+.tile .i3d { width: min(92px, 100%); height: auto; }
+.say { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 12px; font-size: 14px; color: rgba(255,255,255,.72); align-items: baseline; }
+.say button { border: 0; background: none; padding: 4px 0; color: #fff; cursor: pointer; font-size: 14px; }
+.say button:hover { text-decoration: underline; }
+.mic-btn { display: inline-grid; place-items: center; min-width: 44px; padding: 0 12px; }
+.mic-btn.on, .orb.listening { animation: rf-listen 1.1s ease-in-out infinite; }
+.mic-btn.on { background: #E8452F; color: #fff; }
+.hero .mic-btn { display: none; }
+@keyframes rf-listen { 50% { transform: scale(1.07); } }
+@media (max-width: 860px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } .hero .say { justify-content: center; } }
+@media (prefers-reduced-motion: reduce) { .mic-btn.on, .orb.listening { animation: none; } .tile { transition: none; } }
+h2.with-3d { display: flex; align-items: center; gap: 6px; } h2.with-3d .i3d { margin-block: -6px; }
+.nav-link .i3d { margin-block: -6px; margin-inline-start: -4px; }
+.bottom-nav .i3d { margin-block: -3px; opacity: .8; } .bottom-nav .active .i3d { opacity: 1; transform: scale(1.12); }
+h2.with-3d { margin-bottom: 12px; }
+.appearance-colors { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+@media (max-width: 860px) {
+  .appearance-colors { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  :root[data-accent="coral"]:not([data-brand="classic"]) .login-art { background-size: auto 94%; }
+}

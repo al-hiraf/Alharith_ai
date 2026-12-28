@@ -4,5 +4,7 @@
     <style name="Theme.AlHarith" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:colorAccent">@color/gold</item>
+        <!-- ثمانية لنوافذ النظام داخل التطبيق (مثل اختيار الوقت) -->
+        <item name="android:fontFamily">@font/head_thmanyah</item>
     </style>
 </resources>

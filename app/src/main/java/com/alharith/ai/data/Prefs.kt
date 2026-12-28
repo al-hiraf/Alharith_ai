@@ -39,9 +39,11 @@ object Prefs {
     var userName: String get() = str("user_name", ""); set(v) = put("user_name", v)
     /** وضع العرض: system (يتبع الجوال) | light | dark */
     var themeMode: String get() = str("theme_mode", "system"); set(v) = put("theme_mode", v)
-    /** اللون المميز: gold | emerald | navy | burgundy | sand | graphite */
-    var accent: String get() = str("accent", "gold"); set(v) = put("accent", v)
-    var headFont: String get() = str("head_font", "almarai"); set(v) = put("head_font", v)
+    /** اللون المميز: coral | gold | emerald | navy | burgundy | sand | graphite */
+    var accent: String get() = str("accent", "coral"); set(v) = put("accent", v)
+    var headFont: String get() = str("head_font", "thmanyah"); set(v) = put("head_font", v)
+    /** طُبّق خط ثمانية على العناوين مرة واحدة بعد التحديث */
+    var thmanyahApplied: Boolean get() = bool("thmanyah_applied", false); set(v) = putB("thmanyah_applied", v)
     var customFontName: String get() = str("custom_font_name", "خطي"); set(v) = put("custom_font_name", v)
     /** ترتيب مهام اليوم في الرئيسية: priority | due */
     var homeSort: String get() = str("home_sort", "priority"); set(v) = put("home_sort", v)

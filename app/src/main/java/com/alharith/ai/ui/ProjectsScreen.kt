@@ -960,7 +960,7 @@ private fun UpdateServerCard() {
 private fun NotLinkedPm() {
     Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.alharith.ai.R.drawable.rafiq_mark), null, Modifier.size(110.dp))
+        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(if (RafiqDesign.coral) com.alharith.ai.R.drawable.rafiq_mark_coral_dark else com.alharith.ai.R.drawable.rafiq_mark), null, Modifier.size(110.dp))
         Text("إدارة المشاريع تعمل مع خادم رفيق", style = MaterialTheme.typography.titleLarge, color = HarithColors.Fg, textAlign = TextAlign.Center)
         Text("لوحة المهام، المراحل والجدول الزمني، القوالب الجاهزة، الفريق وتسجيل الوقت — تُحفظ في خادمك وتتزامن مع لوحة التحكم. اربطه برمز من 6 أرقام:",
             style = MaterialTheme.typography.bodyMedium, color = HarithColors.Muted, textAlign = TextAlign.Center)

@@ -251,7 +251,7 @@ private fun NotLinked(onOpenSettings: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         androidx.compose.foundation.Image(
-            androidx.compose.ui.res.painterResource(com.alharith.ai.R.drawable.rafiq_mark), null, Modifier.size(110.dp))
+            androidx.compose.ui.res.painterResource(if (RafiqDesign.coral) com.alharith.ai.R.drawable.rafiq_mark_coral_dark else com.alharith.ai.R.drawable.rafiq_mark), null, Modifier.size(110.dp))
         Text("الأعمال والمالية تعمل مع خادم رفيق", style = MaterialTheme.typography.titleLarge, color = HarithColors.Fg, textAlign = TextAlign.Center)
         Text("الشركات، الدخل والمصروفات، الفواتير وعروض الأسعار، العملاء والموردون، والتقارير — تُحفظ في خادمك الذي يعمل على مدار الساعة. " +
             "اربطه مرة واحدة برمز من 6 أرقام:",

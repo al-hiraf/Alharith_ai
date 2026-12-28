@@ -31,6 +31,9 @@ from .tools import day_overview, file_path, habits_summary, project_report_data,
 from .toolkit import Ctx
 
 STATIC = Path(__file__).parent / "static"
+# خط ثمانية للصفحات الصغيرة التي يبنيها الخادم مباشرة (نتيجة ربط البريد)
+PAGE_FONT = ("<style>@font-face{font-family:Thmanyah;src:url(/static/fonts/thmanyah_sans_regular.woff2) format('woff2');"
+             "font-weight:400;font-display:swap}h1{font-weight:400}</style>")
 B_CATEGORIES = {"الأعمال", "المالية", "الفواتير", "العملاء", "الاجتماعات", "التصدير", "المشاريع", "المهام"}
 COOKIE = "harith_session"
 
@@ -845,8 +848,8 @@ def create_app(app: Harith, manage_lifecycle: bool = True) -> Starlette:
 
     def _gpage(title: str, detail: str, ok: bool, extra: str = "") -> Response:
         page = (f"<!doctype html><html dir=rtl lang=ar><head><meta charset=utf-8>"
-                f"<meta name=viewport content='width=device-width,initial-scale=1'>{extra}<title>{title}</title></head>"
-                f"<body style='font-family:sans-serif;background:#0e0d0b;color:#f5efe3;display:flex;min-height:100vh;"
+                f"<meta name=viewport content='width=device-width,initial-scale=1'>{PAGE_FONT}{extra}<title>{title}</title></head>"
+                f"<body style='font-family:Thmanyah,Tahoma,sans-serif;background:#0e0d0b;color:#f5efe3;display:flex;min-height:100vh;"
                 f"align-items:center;justify-content:center;text-align:center;padding:24px'>"
                 f"<div><div style='font-size:56px'>{'✅' if ok else '⚠️'}</div>"
                 f"<h1 style='color:#d9b36c'>{title}</h1><p style='line-height:1.9'>{detail}</p>"
@@ -983,8 +986,8 @@ def create_app(app: Harith, manage_lifecycle: bool = True) -> Starlette:
         detail = (f"بريدك {msg} مرتبط الآن برفيق: تصلك اقتراحات ردود على رسائلك الجديدة ولا يُرسل شيء إلا بموافقتك."
                   if ok else msg)
         page = (f"<!doctype html><html dir=rtl lang=ar><head><meta charset=utf-8>"
-                f"<meta name=viewport content='width=device-width,initial-scale=1'><title>{title}</title></head>"
-                f"<body style='font-family:sans-serif;background:#0e0d0b;color:#f5efe3;display:flex;min-height:100vh;"
+                f"<meta name=viewport content='width=device-width,initial-scale=1'>{PAGE_FONT}<title>{title}</title></head>"
+                f"<body style='font-family:Thmanyah,Tahoma,sans-serif;background:#0e0d0b;color:#f5efe3;display:flex;min-height:100vh;"
                 f"align-items:center;justify-content:center;text-align:center;padding:24px'>"
                 f"<div><div style='font-size:56px'>{'✅' if ok else '⚠️'}</div>"
                 f"<h1 style='color:#d9b36c'>{title}</h1><p style='line-height:1.9'>{detail}</p>"

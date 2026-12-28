@@ -66,6 +66,7 @@ fun RafiqTopBar(title: String, onBack: (() -> Unit)? = null, subtitle: String? =
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowForward, "رجوع", tint = HarithColors.Fg) }
+        rafiqTitleArt(title)?.let { Rafiq3D(it, 56.dp); Spacer(Modifier.width(8.dp)) }
         Column(Modifier.weight(1f)) {
             // عنوان الصفحة هو العنوان الرئيسي (بلا تسميات فوقه)، والسطر الثاني يشرح الحال
             HeadlineText(title, if (onBack == null) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall)
@@ -79,6 +80,7 @@ fun RafiqTopBar(title: String, onBack: (() -> Unit)? = null, subtitle: String? =
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, action: String? = null, onAction: (() -> Unit)? = null) {
     Row(modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        rafiqTitleArt(title)?.let { Rafiq3D(it, 38.dp); Spacer(Modifier.width(6.dp)) }
         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = HarithColors.Fg)
         if (action != null && onAction != null) Text(
             action, Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onAction).padding(horizontal = 8.dp, vertical = 4.dp),
@@ -156,7 +158,9 @@ fun MetricCard(modifier: Modifier, value: String, label: String, accent: Color? 
 @Composable
 fun EmptyView(title: String, hint: String = "", icon: ImageVector? = null) {
     Column(Modifier.fillMaxWidth().padding(vertical = 28.dp, horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (icon != null) {
+        val art = rafiqArt(icon)
+        if (art != null) Rafiq3D(art, 96.dp)
+        else if (icon != null) {
             Box(Modifier.size(52.dp).clip(CircleShape).background(HarithColors.GoldSoft), contentAlignment = Alignment.Center) {
                 Icon(icon, null, tint = HarithColors.GoldText, modifier = Modifier.size(26.dp))
             }

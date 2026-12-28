@@ -112,7 +112,13 @@ fun BrandMark(size: Dp, modifier: Modifier = Modifier) {
         Canvas(Modifier.fillMaxSize()) {
             drawCircle(Brush.radialGradient(listOf(gold.copy(alpha = glow), Color.Transparent), center, this.size.minDimension * 0.62f))
         }
-        Image(painterResource(com.alharith.ai.R.drawable.rafiq_mark), "شعار رفيق",
+        // الحلقة البيضاء تختفي على الخلفية الفاتحة، فلكل خلفية نسختها
+        val mark = when {
+            RafiqDesign.coral && HarithColors.IsDark -> com.alharith.ai.R.drawable.rafiq_mark_coral_dark
+            RafiqDesign.coral -> com.alharith.ai.R.drawable.rafiq_mark_coral
+            else -> com.alharith.ai.R.drawable.rafiq_mark
+        }
+        Image(painterResource(mark), "شعار رفيق",
             Modifier.fillMaxSize().graphicsLayer { scaleX = s; scaleY = s })
     }
 }

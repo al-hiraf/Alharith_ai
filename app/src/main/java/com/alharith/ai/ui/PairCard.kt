@@ -41,7 +41,7 @@ fun PairCard(modifier: Modifier = Modifier, onPaired: () -> Unit) {
             OutlinedTextField(
                 code, { v -> code = v.filter { it.isDigit() }.take(6); msg = "" },
                 Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("● ● ● ● ● ●") },
-                textStyle = TextStyle(fontSize = 26.sp, letterSpacing = 8.sp, textAlign = TextAlign.Center),
+                textStyle = TextStyle(fontFamily = Thmanyah, fontSize = 26.sp, letterSpacing = 8.sp, textAlign = TextAlign.Center),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
             )
             Button(

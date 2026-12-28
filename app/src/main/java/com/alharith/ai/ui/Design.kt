@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -19,16 +21,64 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.alharith.ai.R
 
 /** Shared visual tokens only. No data, navigation or business state lives here. */
 object RafiqDesign {
     val teal = Color(0xFF0E4256)
     val deepTeal = Color(0xFF082734)
-    val heroBrush get() = Brush.linearGradient(listOf(Color(0xFF286172), teal, deepTeal))
+    /** الهوية المرجانية مفعّلة؟ (تتبع اللون المختار) */
+    var coral by androidx.compose.runtime.mutableStateOf(true)
+    val heroBrush get() = if (coral) Brush.linearGradient(listOf(Color(0xFF2A2320), Color(0xFF14110F), Color(0xFF0B0908)))
+        else Brush.linearGradient(listOf(Color(0xFF286172), teal, deepTeal))
+}
+
+/** أيقونة رفيق المجسّمة (نفس أيقونات الهوية) */
+@Composable
+fun Rafiq3D(res: Int, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(res), null, modifier.size(size))
+}
+
+/** الأيقونة المجسّمة المقابلة لأيقونة النظام، أو null إن لم توجد (فتبقى الأيقونة العادية). تعمل مع الهوية المرجانية فقط */
+fun rafiqArt(icon: ImageVector?): Int? {
+    if (icon == null || !RafiqDesign.coral) return null
+    return when (icon.name.substringAfterLast('.')) {
+        "Home" -> R.drawable.ic3d_home
+        "Checklist", "TaskAlt" -> R.drawable.ic3d_tasks
+        "CalendarMonth", "Event" -> R.drawable.ic3d_cal
+        "Person" -> R.drawable.ic3d_person
+        "Chat" -> R.drawable.ic3d_assistant
+        "Mic" -> R.drawable.ic3d_mic
+        "MailOutline" -> R.drawable.ic3d_mail
+        "Notifications", "Schedule" -> R.drawable.ic3d_alarm
+        "Lock", "VerifiedUser" -> R.drawable.ic3d_lock
+        "History", "Link" -> R.drawable.ic3d_loop
+        "AccountTree", "Folder" -> R.drawable.ic3d_projects
+        "BusinessCenter" -> R.drawable.ic3d_case
+        "Settings" -> R.drawable.ic3d_gear
+        "Dns" -> R.drawable.ic3d_server
+        "MonitorHeart" -> R.drawable.ic3d_chart
+        "Palette" -> R.drawable.ic3d_star
+        "Psychology", "Memory" -> R.drawable.ic3d_assistant
+        else -> null
+    }
+}
+
+/** أيقونة عنوان الصفحة أو القسم حسب اسمه */
+fun rafiqTitleArt(title: String): Int? = if (!RafiqDesign.coral) null else when (title) {
+    "مهامي" -> R.drawable.ic3d_tasks
+    "التقويم", "جدول اليوم", "الجدول" -> R.drawable.ic3d_cal
+    "تذكيرات قادمة" -> R.drawable.ic3d_alarm
+    "المشاريع", "مشاريعي" -> R.drawable.ic3d_projects
+    "رفيق" -> R.drawable.ic3d_assistant
+    "الحساب", "حسابي" -> R.drawable.ic3d_person
+    "الإعدادات" -> R.drawable.ic3d_gear
+    else -> null
 }
 
 @Composable
 fun RafiqIconTile(icon: ImageVector, modifier: Modifier = Modifier) {
+    rafiqArt(icon)?.let { Rafiq3D(it, 48.dp, modifier); return }
     Box(modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(HarithColors.GoldSoft)
         .border(1.dp, HarithColors.Gold.copy(alpha = 0.12f), RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
         Icon(icon, null, tint = HarithColors.GoldText, modifier = Modifier.size(21.dp))

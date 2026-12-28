@@ -239,6 +239,8 @@ class AlarmAlertActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val text = intent.getStringExtra(AlarmRinger.EXTRA_TEXT) ?: "تذكير من رفيق"
 
+        val thmanyah = runCatching { resources.getFont(com.alharith.ai.R.font.head_thmanyah) }.getOrNull()
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -253,6 +255,7 @@ class AlarmAlertActivity : Activity() {
         val tv = TextView(this).apply {
             this.text = text
             textSize = 24f
+            thmanyah?.let { typeface = it }
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             setPadding(0, 48, 0, 48)
@@ -260,6 +263,7 @@ class AlarmAlertActivity : Activity() {
         val btn = Button(this).apply {
             this.text = "إيقاف المنبّه"
             textSize = 22f
+            thmanyah?.let { typeface = it }
             setOnClickListener {
                 AlarmRinger.stop(this@AlarmAlertActivity)
                 finish()

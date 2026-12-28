@@ -73,7 +73,10 @@ private fun androidx.compose.foundation.layout.RowScope.Item(
         val sc by androidx.compose.animation.core.animateFloatAsState(if (sel) 1.12f else 1f,
             androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 420f), label = "tab")
         Box(Modifier.graphicsLayer { scaleX = sc; scaleY = sc }) {
-            Icon(if (sel) on else off, label, tint = if (sel) HarithColors.GoldText else HarithColors.Muted, modifier = Modifier.size(24.dp))
+            val art = rafiqArt(on)
+            if (art != null) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(art), label,
+                Modifier.size(32.dp).graphicsLayer { alpha = if (sel) 1f else 0.78f })
+            else Icon(if (sel) on else off, label, tint = if (sel) HarithColors.GoldText else HarithColors.Muted, modifier = Modifier.size(24.dp))
             if (badge > 0) Box(
                 Modifier.align(Alignment.TopEnd).padding(start = 14.dp).size(16.dp).clip(RoundedCornerShape(50)).background(HarithColors.Red),
                 contentAlignment = Alignment.Center
@@ -94,7 +97,9 @@ private fun androidx.compose.foundation.layout.RowScope.AiItem(selected: Boolean
         Modifier.weight(1f).clickable(remember { MutableInteractionSource() }, null, role = Role.Tab, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(
+        if (RafiqDesign.coral) androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(com.alharith.ai.R.drawable.ic3d_mic), "رفيق AI", Modifier.size(46.dp))
+        else Box(
             Modifier.size(42.dp).shadow(5.dp, CircleShape).clip(CircleShape)
                 .background(Luxe.goldBrush),
             contentAlignment = Alignment.Center

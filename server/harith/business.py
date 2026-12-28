@@ -778,8 +778,10 @@ def invoice_html(db, uid: int, inv: dict, printable_js: bool = False, today: str
     return f"""<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(kind)} {e(inv['number'])}</title>
 <style>
+@font-face{{font-family:Thmanyah;src:url(/static/fonts/thmanyah_sans_light.woff2) format('woff2');font-weight:300;font-display:swap}}
+@font-face{{font-family:Thmanyah;src:url(/static/fonts/thmanyah_sans_regular.woff2) format('woff2');font-weight:400;font-display:swap}}
 @page{{size:A4;margin:16mm}}
-body{{font-family:Tajawal,"Noto Naskh Arabic","Segoe UI",Tahoma,Arial,sans-serif;color:#1E1E1E;margin:0;background:#f4f1ea}}
+body{{font-family:Thmanyah,Tajawal,"Noto Naskh Arabic","Segoe UI",Tahoma,Arial,sans-serif;color:#1E1E1E;margin:0;background:#f4f1ea}}
 .page{{max-width:800px;margin:24px auto;background:#fff;padding:36px 40px;box-shadow:0 2px 18px rgba(0,0,0,.08)}}
 .head{{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #B8862B;padding-bottom:16px}}
 .head h1{{margin:0;font-size:28px;color:#6B4A1E}} .head .no{{font-size:15px;color:#555;margin-top:6px}}
@@ -1097,7 +1099,8 @@ def report_html(title: str, sheets) -> str:
                         for r in rows[1:]) + "</tbody></table>")
     body = "".join(f"<h2>{e(n)}</h2>{table(rows)}" for n, rows in sheets)
     return (f'<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>{e(title)}</title><style>'
-            '@page{size:A4;margin:14mm}body{font-family:Tajawal,"Noto Naskh Arabic",Tahoma,Arial,sans-serif;color:#1E1E1E;margin:24px}'
+            "@font-face{font-family:Thmanyah;src:url(/static/fonts/thmanyah_sans_light.woff2) format('woff2');font-weight:300;font-display:swap}@font-face{font-family:Thmanyah;src:url(/static/fonts/thmanyah_sans_regular.woff2) format('woff2');font-weight:400;font-display:swap}"
+            '@page{size:A4;margin:14mm}body{font-family:Thmanyah,Tajawal,"Noto Naskh Arabic",Tahoma,Arial,sans-serif;color:#1E1E1E;margin:24px}'
             'h1{color:#6B4A1E;border-bottom:3px solid #B8862B;padding-bottom:8px}h2{color:#6B4A1E;margin-top:28px;font-size:18px}'
             'table{width:100%;border-collapse:collapse;font-size:13px}th{background:#1E1E1E;color:#F7E7B0;padding:8px;text-align:right}'
             'td{padding:7px 8px;border-bottom:1px solid #eee}tr:nth-child(even) td{background:#fcfaf5}</style></head>'

@@ -1,7 +1,7 @@
 // عامل الخدمة: يجعل لوحة رفيق قابلة للتثبيت كتطبيق، ويفتح الواجهة بسرعة. لا يخزّن بيانات /api أبدًا.
 const CACHE = 'rafiq-shell-v4';
 const SHELL = ['/', '/static/style.css', '/static/app.js', '/static/biz.js', '/static/pm.js',
-  '/static/fonts/plex_regular.ttf', '/static/media/icon-192.png'];
+  '/static/fonts/thmanyah_sans_regular.woff2', '/static/fonts/thmanyah_sans_light.woff2', '/static/media/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));

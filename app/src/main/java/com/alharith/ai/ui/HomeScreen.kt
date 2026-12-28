@@ -387,13 +387,13 @@ fun HomeScreen(
             // ——— الأقسام: روابط بسيطة
             Column {
                 SectionHeader("أقسام")
-                SectionLink(Icons.Default.AccountTree, "المشاريع", "اللوحة والمراحل والفريق", onOpenProjects)
+                SectionLink(com.alharith.ai.R.drawable.ic3d_projects, "المشاريع", "اللوحة والمراحل والفريق", onOpenProjects)
                 HorizontalDivider(Modifier.padding(start = 48.dp), color = HarithColors.Line)
-                SectionLink(Icons.Default.Folder, "الأعمال والمالية", "الفواتير والدخل والمصروف", onOpenBusiness)
+                SectionLink(com.alharith.ai.R.drawable.ic3d_chart, "الأعمال والمالية", "الفواتير والدخل والمصروف", onOpenBusiness)
                 HorizontalDivider(Modifier.padding(start = 48.dp), color = HarithColors.Line)
-                SectionLink(Icons.Default.VerifiedUser, "طلبات الموافقة", "الردود المقترحة والإجراءات بانتظار قرارك", onOpenApprovals)
+                SectionLink(com.alharith.ai.R.drawable.ic3d_mail, "طلبات الموافقة", "الردود المقترحة والإجراءات بانتظار قرارك", onOpenApprovals)
                 HorizontalDivider(Modifier.padding(start = 48.dp), color = HarithColors.Line)
-                SectionLink(Icons.Default.FlashOn, "فوري", "أمرك لسلمى بالكتابة أو الصوت، والرد خلال دقائق", onOpenFawri)
+                SectionLink(com.alharith.ai.R.drawable.ic3d_assistant, "فوري", "أمرك لسلمى بالكتابة أو الصوت، والرد خلال دقائق", onOpenFawri)
             }
         }
 
@@ -436,6 +436,15 @@ private fun AskRafiq(
     var more by rememberSaveable { mutableStateOf(false) }
     fun send() { val t = input.trim(); if (t.isNotEmpty()) { input = ""; onAsk(t, t) } }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // الصوت أولًا: ضغطة واحدة ويسمعك رفيق وينفّذ ويرد بصوته
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).pressable(onClick = onVoice), verticalAlignment = Alignment.CenterVertically) {
+            Rafiq3D(com.alharith.ai.R.drawable.ic3d_mic, 84.dp)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text("اضغط وتكلم", style = MaterialTheme.typography.titleLarge, color = HarithColors.Fg)
+                Text("«اضبط لي تذكير»، «اعمل لي مهمة»، ورفيق ينفّذ ويرد عليك بصوته", style = MaterialTheme.typography.bodyMedium, color = HarithColors.Muted)
+            }
+        }
         CommandBar(input, { input = it }, "اطلب من رفيق… ذكّرني أتصل بالمقاول بكرة", onSend = { send() }, onMic = onVoice,
             sendLabel = "أرسل الأمر")
         androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -558,10 +567,10 @@ fun TodayTaskRow(t: TaskItem, onEdit: () -> Unit, onDelete: () -> Unit, snack: S
 }
 
 @Composable
-private fun SectionLink(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, sub: String, onClick: () -> Unit) {
+private fun SectionLink(art: Int, label: String, sub: String, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = HarithColors.GoldText, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.width(24.dp))
+        Rafiq3D(art, 52.dp)
+        Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyLarge, color = HarithColors.Fg)
             Text(sub, style = MaterialTheme.typography.bodySmall, color = HarithColors.Muted)

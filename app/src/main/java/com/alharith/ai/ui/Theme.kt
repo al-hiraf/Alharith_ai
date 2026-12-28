@@ -82,6 +82,16 @@ internal val Light = HarithPalette(
     silver = Color(0xFF5A5A5A)
 )
 
+/** الهوية المرجانية: كريمي وأسود، والمرجاني للمهم. تُستخدم مع اللون «مرجاني» فقط */
+internal val CoralDark = Dark.copy(
+    bg = Color(0xFF14110F), surface = Color(0xFF211C19), surfaceHigh = Color(0xFF2C2622), line = Color(0xFF3C342E),
+    fg = Color(0xFFFBF1E1), muted = Color(0xFFB9AC9C)
+)
+internal val CoralLight = Light.copy(
+    bg = Color(0xFFFBF1E1), surface = Color(0xFFFFF9EF), surfaceHigh = Color(0xFFF5E6D0), line = Color(0xFFEAD9C0),
+    fg = Color(0xFF14110F), muted = Color(0xFF6E6156)
+)
+
 val LocalHarithPalette = staticCompositionLocalOf { Light }
 
 /** ألوان رفيق الحالية (تتغير مع وضع العرض) */
@@ -119,7 +129,8 @@ val Thmanyah = FontFamily(
     Font(R.font.head_thmanyah, FontWeight.Normal),
     Font(R.font.head_thmanyah, FontWeight.Medium),
     Font(R.font.head_thmanyah, FontWeight.SemiBold),
-    Font(R.font.head_thmanyah, FontWeight.Bold)
+    Font(R.font.head_thmanyah, FontWeight.Bold),
+    Font(R.font.head_thmanyah, FontWeight.ExtraBold)
 )
 
 /** خط العناوين الكبيرة: المرعي (Almarai) الثقيل — عريض ودائري، قريب من أسلوب العناوين الحديثة */
@@ -132,8 +143,8 @@ val Display = FontFamily(
 val Tajawal = Plex
 val Messiri = Plex
 
-/** خط الكلمة الشعارية «رفيق» — مطابق للشعار (Tajawal Bold) */
-val Ruqaa = FontFamily(Font(R.font.tajawal_bold, FontWeight.Bold))
+/** خط الكلمة الشعارية «رفيق»: ثمانية، مثل بقية التطبيق */
+val Ruqaa = Thmanyah
 
 private fun style(size: Int, weight: FontWeight = FontWeight.Normal, line: Float = 1.5f) =
     TextStyle(fontFamily = Thmanyah, fontSize = size.sp, fontWeight = weight, lineHeight = (size * line).sp)
@@ -293,7 +304,7 @@ object HeadFonts {
     fun removeCustom(ctx: android.content.Context) {
         dir(ctx).listFiles { x -> x.name.startsWith("head_custom_") }?.forEach { it.delete() }
         custom = null
-        if (ThemeState.font.value == "custom") ThemeState.setFont("almarai")
+        if (ThemeState.font.value == "custom") ThemeState.setFont("thmanyah")
     }
 }
 
@@ -318,18 +329,26 @@ private fun harithTypography(head: FontFamily) = Typography(
 object ThemeState {
     private val _mode = MutableStateFlow("system")
     val mode: StateFlow<String> = _mode.asStateFlow()
-    private val _accent = MutableStateFlow("gold")
+    private val _accent = MutableStateFlow("coral")
     val accent: StateFlow<String> = _accent.asStateFlow()
-    private val _font = MutableStateFlow("almarai")
+    private val _font = MutableStateFlow("thmanyah")
     val font: StateFlow<String> = _font.asStateFlow()
     fun setFont(f: String) { com.alharith.ai.data.Prefs.headFont = f; _font.value = f }
     fun init() {
         _mode.value = runCatching { com.alharith.ai.data.Prefs.themeMode }.getOrDefault("system")
-        _accent.value = runCatching { com.alharith.ai.data.Prefs.accent }.getOrDefault("gold").let { if (Accent.byId(it) != null) it else "gold" }
+        _accent.value = runCatching { com.alharith.ai.data.Prefs.accent }.getOrDefault("coral").let { if (Accent.byId(it) != null) it else "coral" }
         applyLuxe(_accent.value)
-        _font.value = runCatching { com.alharith.ai.data.Prefs.headFont }.getOrDefault("almarai")
+        // مرة واحدة بعد التحديث: ثمانية خط التطبيق كله. الخط المستورد من المستخدم لا يُمس، والاختيار بعدها يبقى كما هو
+        runCatching {
+            val prefs = com.alharith.ai.data.Prefs
+            if (!prefs.thmanyahApplied) {
+                if (prefs.headFont != "custom") prefs.headFont = "thmanyah"
+                prefs.thmanyahApplied = true
+            }
+        }
+        _font.value = runCatching { com.alharith.ai.data.Prefs.headFont }.getOrDefault("thmanyah")
     }
-    private fun applyLuxe(id: String) { Accent.byId(id)?.let { Luxe.Gold = it.base; Luxe.GoldLight = it.light; Luxe.GoldDeep = it.deep } }
+    private fun applyLuxe(id: String) { RafiqDesign.coral = id == "coral"; Accent.byId(id)?.let { Luxe.Gold = it.base; Luxe.GoldLight = it.light; Luxe.GoldDeep = it.deep } }
     fun set(m: String) { com.alharith.ai.data.Prefs.themeMode = m; _mode.value = m }
     fun setAccent(a: String) { com.alharith.ai.data.Prefs.accent = a; _accent.value = a; applyLuxe(a) }
 }
@@ -345,6 +364,8 @@ data class Accent(
 ) {
     companion object {
         val all = listOf(
+            Accent("coral", "مرجاني", Color(0xFFD63A24), Color(0xFFC22F1C), Color(0xFFFF8A74), Color(0xFFFBE0D6), Color(0xFF3A211B),
+                Color(0xFFFFFFFF), Color(0xFFFF9C88), Color(0xFFB02C19)),
             Accent("gold", "ذهبي", Color(0xFFE8A93A), Color(0xFF8A6A2C), Color(0xFFFFD87A), Color(0xFFF5EDDD), Color(0xFF3A3326),
                 Color(0xFF0A2530), Color(0xFFFFD87A), Color(0xFFB57F1E)),
             Accent("indigo", "نيلي", Color(0xFF4F46E5), Color(0xFF3B30C4), Color(0xFFA9A3FF), Color(0xFFECEBFD), Color(0xFF25234A),
@@ -372,7 +393,8 @@ fun HarithTheme(content: @Composable () -> Unit) {
     val a = Accent.byId(accentId) ?: Accent.all.first()
     // الرسوم والأيقونات التي تستخدم Luxe.Gold تتبع اللون المختار
     androidx.compose.runtime.SideEffect { Luxe.Gold = a.base; Luxe.GoldLight = a.light; Luxe.GoldDeep = a.deep }
-    val p = (if (dark) Dark else Light).copy(
+    val base = if (a.id == "coral") (if (dark) CoralDark else CoralLight) else (if (dark) Dark else Light)
+    val p = base.copy(
         gold = a.base, goldText = if (dark) a.textDark else a.textLight,
         goldSoft = if (dark) a.softDark else a.softLight, onGold = if (dark && a.onBase == Color(0xFF252525)) Color(0xFF1C1C1C) else a.onBase
     )

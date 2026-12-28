@@ -60,6 +60,8 @@ function brandMark(size) {
   return el('span', { class: 'bm brand-mark', style: `width:${size}px;height:${size}px`, role: 'img', 'aria-label': 'رفيق' },
     el('img', { class: 'bm-new bm-dark', src: '/static/brand/rafiq-mark-dark.svg', alt: '', width: size, height: size }),
     el('img', { class: 'bm-new bm-light', src: '/static/brand/rafiq-mark.svg', alt: '', width: size, height: size }),
+    el('img', { class: 'bm-coral bm-dark', src: '/static/brand/rafiq-mark-coral-dark.svg', alt: '', width: size, height: size }),
+    el('img', { class: 'bm-coral bm-light', src: '/static/brand/rafiq-mark-coral.svg', alt: '', width: size, height: size }),
     el('img', { class: 'bm-classic', src: '/static/classic-logo-mark.svg', alt: '', width: size, height: size }));
 }
 function brandLogo(cls) {
@@ -69,15 +71,18 @@ function brandLogo(cls) {
     el('img', { class: 'bm-classic', src: '/static/classic-logo.svg', alt: '' }));
 }
 const ACCENTS = [
+  ['coral','مرجاني','Coral','#E8452F'],
   ['gold','ذهبي','Gold','#E8A93A'], ['indigo','نيلي','Indigo','#4F46E5'], ['emerald','زمردي','Emerald','#2E8B6E'],
   ['navy','أزرق','Blue','#3E6FB0'], ['burgundy','عنابي','Burgundy','#9E3B4A'], ['sand','رملي','Sand','#B08968'],
   ['graphite','رمادي','Gray','#6E6E6E']
 ];
 const accentKey = () => isClassic() ? 'harith_accent' : 'harith_rafiq_accent';
 function setAccent(a) {
-  const choice = ACCENTS.some(([id]) => a === id) && a !== 'gold' ? a : '';
-  if (choice) document.documentElement.dataset.accent = choice; else delete document.documentElement.dataset.accent;
-  try { choice ? localStorage.setItem(accentKey(), choice) : localStorage.removeItem(accentKey()); } catch (e) {}
+  // المرجاني هو الافتراضي في هوية رفيق، والذهبي في الكلاسيكية؛ وأي لون يختاره المستخدم يُحفظ كما هو
+  const known = ACCENTS.some(([id]) => a === id);
+  const choice = known ? a : (isClassic() ? 'gold' : 'coral');
+  if (choice !== 'gold') document.documentElement.dataset.accent = choice; else delete document.documentElement.dataset.accent;
+  try { known ? localStorage.setItem(accentKey(), choice) : localStorage.removeItem(accentKey()); } catch (e) {}
 }
 try { setBrand(localStorage.getItem('harith_brand')); } catch (e) {}
 
@@ -104,6 +109,30 @@ function el(tag, attrs, ...kids) {
   if (tag === 'input' && n.getAttribute('dir') === 'ltr' && !n.hasAttribute('spellcheck')) n.setAttribute('spellcheck', 'false');
   return n;
 }
+const MIC_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>';
+/** أيقونات رفيق المجسّمة */
+const icon3d = (name, size) => el('img', { class: 'i3d', src: `/static/icons3d/${name}.webp`, alt: '', width: size, height: size });
+const PAGE_3D = { tasks: 'tasks', projects: 'projects', chat: 'assistant', finance: 'chart', business: 'case', invoices: 'inbox', contacts: 'phone', meetings: 'alarm',
+  memory: 'star', files: 'projects', scheduled: 'alarm', log: 'server', usage: 'chart', integrations: 'globe', settings: 'gear', insights: 'chart', devices: 'phone', alerts: 'horn', users: 'case' };
+function pageIcon(main) {
+  const h = main.querySelector('h1'); const ic = PAGE_3D[state.page];
+  if (!h || !ic || state.page === 'chat' || h.closest('.hero') || h.closest('.pm-head')) return;
+  h.classList.add('with-3d'); h.prepend(icon3d(ic, 64));
+}
+/** أيقونات عناوين الأقسام داخل الصفحات (تُطابق النص الظاهر) */
+const SECTION_3D = [[/موافقت|Awaiting/, 'lock'], [/^المهام|^مهامي|^Tasks/, 'tasks'], [/التذكيرات|Reminders/, 'alarm'], [/العادات|Habits/, 'loop'], [/الأذكار|dhikr/, 'beads'],
+  [/الصلوات|Prayer/, 'adhan'], [/البريد|Email/, 'mail'], [/رسالة اليوم|Daily message|الملخصات|briefings/, 'sun'], [/مالي|Finance|القيود|Entries/, 'chart'], [/اجتماع|Meetings/, 'cal'],
+  [/التنبيهات|Alerts|مراسلة|المراسلات|Message users/, 'horn'], [/على الجوال|Android/, 'phone'], [/كلمة المرور|الخصوصية|Password|Privacy/, 'lock'], [/المظهر|Appearance/, 'star'],
+  [/الصورة|Google|photo/, 'person'], [/النسخ|Backups/, 'server'], [/تيليجرام|Telegram/, 'assistant'], [/عبء|workload|دعوة|Invite/, 'case'], [/الأدوات|Tools/, 'gear'], [/السجل|Log/, 'projects']];
+function sectionIcons(main) {
+  for (const h of main.querySelectorAll('h2')) {
+    const m = h.querySelector('.i3d') ? null : SECTION_3D.find(([re]) => re.test(h.textContent.trim()));
+    if (m) { h.classList.add('with-3d'); h.prepend(icon3d(m[1], 40)); }
+  }
+}
+/** أيقونة القائمة: مجسّمة مع الهوية المرجانية، والعادية مع غيرها */
+const NAV_3D = { ...PAGE_3D, home: 'home', meetings: 'cal' };
+const navIcon = (id, plain, size) => document.documentElement.dataset.accent === 'coral' && NAV_3D[id] ? icon3d(NAV_3D[id], size) : icon(plain);
 const ICONS = {
   home: 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z',
   chat: 'M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z',
@@ -214,7 +243,7 @@ async function render() {
   if (!state.me) { const v = await loginView(); if (seq === renderSeq) root.replaceChildren(v); return; }
   const isAdmin = state.me.role === 'admin';
   const navItems = NAV.concat(isAdmin ? ADMIN_NAV : []);
-  const link = ([id, ic]) => el('button', { class: 'nav-link' + (state.page === id ? ' active' : ''), onclick: () => go(id) }, icon(ic), t(id));
+  const link = ([id, ic]) => el('button', { class: 'nav-link' + (state.page === id ? ' active' : ''), onclick: () => go(id) }, navIcon(id, ic, 34), t(id));
   const side = el('nav', { class: 'side' + (state.navOpen ? ' open' : ''), 'aria-label': 'main' },
     el('div', { class: 'brand' }, brandMark(46), el('div', {}, el('b', { class: 'wordmark' }, LANG === 'ar' ? 'رفيق' : 'Rafiq'), el('div', { class: 'small muted brand-sub' }, LANG === 'ar' ? 'مساعدك التنفيذي' : 'Executive assistant')),
       state.navOpen ? el('button', { class: 'icon-btn', 'aria-label': LANG === 'ar' ? 'إغلاق القائمة' : 'Close menu', style: 'margin-inline-start:auto', onclick: () => { state.navOpen = false; render(); } }, icon('close')) : null),
@@ -243,12 +272,12 @@ async function render() {
       el('button', { class: 'icon-btn', 'aria-label': t('more'), onclick: () => { state.navOpen = true; render(); } }, icon('more'))));
   const bottom = el('nav', { class: 'bottom-nav' }, ...BOTTOM.map((id) => el('button', {
     class: state.page === id ? 'active' : '', onclick: () => { if (id === 'more') { state.navOpen = true; render(); } else go(id); },
-  }, icon(id === 'more' ? 'more' : id), t(id))));
+  }, navIcon(id, id === 'more' ? 'more' : id, 34), t(id))));
   root.append(el('div', { class: 'shell' }, side, el('div', {}, top, main)), bottom);
   const view = VIEWS[state.page] || VIEWS.home;
   main.setAttribute('aria-busy', 'true');
   main.append(el('p', { class: 'muted' }, LANG === 'ar' ? 'جارٍ التحميل…' : 'Loading…'));
-  try { main.replaceChildren(await view()); main.removeAttribute('aria-busy'); } catch (e) { if (e.message !== '401') main.replaceChildren(el('p', { class: 'muted' }, e.message)); }
+  try { main.replaceChildren(await view()); pageIcon(main); sectionIcons(main); main.removeAttribute('aria-busy'); } catch (e) { if (e.message !== '401') main.replaceChildren(el('p', { class: 'muted' }, e.message)); }
 }
 
 function setTheme(next) {
@@ -553,14 +582,58 @@ function statusChip(s) {
   return el('span', { class: 'chip ' + (map[s] || '') }, LANG === 'ar' ? (ar[s] || s) : s);
 }
 
+// ——— الصوت: تضغط المايكروفون وتتكلم، رفيق ينفّذ ويرد عليك بصوت. لا يُسمع شيء إلا بعد ضغطتك
+const Voice = {
+  rec: null,
+  supported: () => !!(window.SpeechRecognition || window.webkitSpeechRecognition),
+  hush() { try { speechSynthesis.cancel(); } catch (e) {} },
+  speak(text) {
+    if (!('speechSynthesis' in window) || !text) return;
+    const clean = String(text).replace(/https?:\/\/\S+/g, '').replace(/[*_#`>|]/g, '').replace(/\p{Extended_Pictographic}/gu, '').trim().slice(0, 600);
+    if (!clean) return;
+    this.hush();
+    const u = new SpeechSynthesisUtterance(clean); const ar = /[\u0600-\u06FF]/.test(clean);
+    u.lang = ar ? 'ar-SA' : 'en-US';
+    const vs = speechSynthesis.getVoices(); const v = vs.find((x) => x.lang === u.lang) || vs.find((x) => x.lang.startsWith(ar ? 'ar' : 'en'));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  },
+  listen({ onText, onFinal, onState }) {
+    if (this.rec) { this.rec.stop(); return; }
+    this.hush();
+    const Rec = window.SpeechRecognition || window.webkitSpeechRecognition; const r = new Rec(); this.rec = r;
+    r.lang = LANG === 'ar' ? 'ar-SA' : 'en-US'; r.interimResults = true; r.maxAlternatives = 1;
+    let said = '', failed = '';
+    r.onresult = (e) => { said = [...e.results].map((x) => x[0].transcript).join(' ').trim(); onText(said); };
+    r.onerror = (e) => { failed = e.error; };
+    r.onend = () => {
+      this.rec = null; onState(false);
+      if (failed === 'not-allowed' || failed === 'service-not-allowed') toast(LANG === 'ar' ? 'اسمح باستخدام المايكروفون من إعدادات المتصفح' : 'Allow microphone access in your browser');
+      else if (said) onFinal(said);
+      else if (failed !== 'aborted') toast(LANG === 'ar' ? 'ما سمعتك، اضغط وتكلم مرة ثانية' : 'I did not hear you, try again');
+    };
+    onState(true);
+    try { r.start(); } catch (e) { this.rec = null; onState(false); }
+  },
+};
 function chatBox(onSent, placeholder) {
   const input = el('input', { placeholder: placeholder || t('ask'), 'aria-label': t('ask') });
   const btn = el('button', { class: 'btn primary', type: 'submit' }, t('send'));
+  let byVoice = false;
   const form = el('form', { class: 'ask', onsubmit: async (e) => {
     e.preventDefault(); const text = input.value.trim(); if (!text) return;
+    const spoken = byVoice; byVoice = false;
     btn.disabled = true; input.value = ''; toast(t('thinking'));
-    try { const r = await api('POST', '/api/chat', { text }); onSent && onSent(r); } finally { btn.disabled = false; }
+    try { const r = await api('POST', '/api/chat', { text }); onSent && onSent(r); if (spoken) Voice.speak(r.text); } finally { btn.disabled = false; }
   } }, input, btn);
+  // نفس خانة الكتابة تستقبل الصوت: ما تقوله يظهر فيها ثم يُرسل
+  form.talk = (onState) => {
+    if (!Voice.supported()) { input.focus(); toast(LANG === 'ar' ? 'متصفحك لا يدعم الأوامر الصوتية، اكتب طلبك أو استخدم تطبيق رفيق' : 'Voice is not supported in this browser'); return; }
+    Voice.listen({ onText: (x) => { input.value = x; }, onFinal: () => { byVoice = true; form.requestSubmit(); }, onState });
+  };
+  const mic = el('button', { class: 'btn mic-btn', type: 'button', 'aria-label': LANG === 'ar' ? 'تكلم' : 'Speak', html: MIC_SVG,
+    onclick: () => form.talk((on) => mic.classList.toggle('on', on)) });
+  btn.before(mic);
   return form;
 }
 
@@ -580,7 +653,7 @@ const VIEWS = {
     const result = el('div', { class: 'card', style: 'display:none;margin-top:12px;white-space:pre-wrap' });
     const box = chatBox((r) => { orb.classList.remove('busy'); result.style.display = 'block'; result.textContent = r.text; refreshLater(); });
     box.addEventListener('submit', () => orb.classList.add('busy'));
-    const orb = el('button', { class: 'orb', 'aria-label': t('ask'), onclick: () => box.querySelector('input').focus() },
+    const orb = el('button', { class: 'orb', 'aria-label': LANG === 'ar' ? 'اضغط وتكلم' : 'Tap and speak', onclick: () => box.talk((on) => orb.classList.toggle('listening', on)) },
       el('span', { class: 'aura' }), el('span', { class: 'ring r2' }), el('span', { class: 'ring' }),
       el('span', { class: 'core', html: '<svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>' }));
     const hero = el('section', { class: 'hero' }, el('div', { class: 'text-col' },
@@ -588,6 +661,12 @@ const VIEWS = {
         '  ·  ' + new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' })),
       el('h1', {}, `${h >= 4 && h < 12 ? t('morning') : t('evening')}، `, el('span', { class: 'name' }, name)), sum, box));
     hero.append(orb);
+    const tips = LANG === 'ar' ? ['اضبط لي تذكير بكرة الساعة 9', 'اعمل لي مهمة: الاتصال بالعميل'] : ['Remind me tomorrow at 9', 'Add a task: call the client'];
+    hero.querySelector('.text-col').append(el('div', { class: 'say' }, el('span', {}, LANG === 'ar' ? 'اضغط المايكروفون وقل:' : 'Tap the mic and say:'),
+      ...tips.map((x) => el('button', { type: 'button', onclick: () => { const i = box.querySelector('input'); i.value = x; i.focus(); } }, `«${x}»`))));
+    const tiles = el('nav', { class: 'tiles', 'aria-label': LANG === 'ar' ? 'أقسام رفيق' : 'Sections' }, ...[
+      ['tasks', 'tasks'], ['projects', 'projects'], ['chat', 'assistant'], ['finance', 'chart'], ['meetings', 'cal'], ['settings', 'prayer', LANG === 'ar' ? 'الصلاة والأذكار' : 'Prayer'],
+    ].map(([id, ic, label]) => el('button', { class: 'tile', onclick: () => go(id) }, icon3d(ic, 92), el('span', {}, label || t(id)))));
     const paused = o.health.paused || state.me && (await api('GET', '/api/me')).paused;
     const kill = el('div', { class: 'card kill' + (paused ? ' on' : '') },
       el('div', {}, el('h3', {}, paused ? '⏸️ ' + t('killOn') : t('killOff'))),
@@ -617,7 +696,7 @@ const VIEWS = {
     const hidden = new Set((bizHome && bizHome.widgets_hidden) || []);
     const W = (id, node) => (hidden.has(id) ? null : node);
     const bizW = bizHome ? homeBusinessWidgets(bizHome) : {};
-    return el('div', {}, rv(hero),
+    return el('div', {}, rv(hero), rv(tiles),
       (motiv && motiv.text) ? rv(el('div', { class: 'card', style: 'margin-top:12px;border-inline-start:3px solid var(--gold)' },
         el('div', { class: 'muted small' }, LANG === 'ar' ? 'رسالة اليوم' : 'Daily message'),
         el('p', { style: 'margin:6px 0 0;line-height:1.9' }, motiv.text))) : null,
@@ -648,17 +727,25 @@ const VIEWS = {
     const stop = el('button', { class: 'btn danger', type: 'button', style: 'display:none', onclick: () => api('POST', '/api/runs/cancel', {}) }, LANG === 'ar' ? 'إيقاف' : 'Stop');
     const form = el('form', { class: 'composer', onsubmit: async (e) => {
       e.preventDefault(); const text = input.value.trim(); if (!text) return;
+      const spoken = byVoice; byVoice = false;
       add({ role: 'user', content: text, created_local: '' }); input.value = ''; typing.style.display = 'block'; btn.disabled = true; stop.style.display = '';
       window.scrollTo(0, document.body.scrollHeight);
-      try { const r = await api('POST', '/api/chat', { text }); add({ role: 'assistant', content: r.text, created_local: r.status !== 'success' ? r.status : '' }); }
+      try { const r = await api('POST', '/api/chat', { text }); add({ role: 'assistant', content: r.text, created_local: r.status !== 'success' ? r.status : '' }); if (spoken) Voice.speak(r.text); }
       finally { typing.style.display = 'none'; btn.disabled = false; stop.style.display = 'none'; window.scrollTo(0, document.body.scrollHeight); }
     } }, input, stop, btn);
+    let byVoice = false;
+    const talk = () => {
+      if (!Voice.supported()) { input.focus(); toast(LANG === 'ar' ? 'متصفحك لا يدعم الأوامر الصوتية، اكتب طلبك أو استخدم تطبيق رفيق' : 'Voice is not supported in this browser'); return; }
+      Voice.listen({ onText: (x) => { input.value = x; }, onFinal: () => { byVoice = true; form.requestSubmit(); }, onState: (on) => { mic.classList.toggle('on', on); mini.classList.toggle('listening', on); } });
+    };
+    const mic = el('button', { class: 'btn mic-btn', type: 'button', 'aria-label': LANG === 'ar' ? 'تكلم' : 'Speak', html: MIC_SVG, onclick: talk });
+    stop.before(mic);
     const q = el('input', { placeholder: t('search') + '…', onchange: async () => {
       const rows = q.value ? await api('GET', '/api/messages?q=' + encodeURIComponent(q.value)) : await api('GET', '/api/messages');
       list.replaceChildren(); rows.forEach(add);
     } });
     setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 50);
-    const mini = el('div', { class: 'orb mini' + (msgs.length ? '' : ''), 'aria-hidden': 'true' }, el('span', { class: 'aura' }), el('span', { class: 'ring' }), el('span', { class: 'core' }));
+    const mini = el('button', { class: 'orb mini', type: 'button', 'aria-label': LANG === 'ar' ? 'اضغط وتكلم' : 'Tap and speak', onclick: talk }, el('span', { class: 'aura' }), el('span', { class: 'ring' }), el('span', { class: 'core' }));
     form.addEventListener('submit', () => mini.classList.add('busy'));
     const obs = new MutationObserver(() => { if (typing.style.display === 'none') mini.classList.remove('busy'); });
     obs.observe(typing, { attributes: true });
@@ -1226,8 +1313,10 @@ const VIEWS = {
 
 function stat(v, label, alert) { return el('div', { class: 'card stat' + (alert ? ' alert' : '') }, el('b', { class: 'num' }, typeof v === 'number' ? arNum(v) : v), el('span', {}, label)); }
 
+const APPROVAL_AR = { send_email_reply: 'رد على بريد', send_email: 'إرسال بريد' };
+function approvalTitle(tool) { return LANG === 'ar' ? (APPROVAL_AR[tool] || tool) : tool; }
 function approvalCard(a) {
-  return el('div', { class: 'card' }, el('div', { class: 'section-head' }, el('h3', {}, `#${a.id} · ${a.tool}`), statusChip(a.status)),
+  return el('div', { class: 'card' }, el('div', { class: 'section-head' }, el('h3', {}, `#${a.id} · ${approvalTitle(a.tool)}`), statusChip(a.status)),
     el('pre', { style: 'white-space:pre-wrap;margin:0 0 10px;font-family:inherit' }, a.summary),
     a.result ? el('p', { class: 'small muted' }, a.result) : null,
     a.status === 'pending' ? el('div', { class: 'form-row' },
