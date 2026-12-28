@@ -29,10 +29,12 @@ android {
     signingConfigs {
         val releaseStore = System.getenv("RAFIQ_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
         val releasePass = System.getenv("RAFIQ_KEY_PASSWORD").orEmpty()
+        // كلمة مرور المخزن قد تختلف عن كلمة مرور المفتاح؛ تُقرأ من سرّ منفصل إن وُجد
+        val storePass = System.getenv("RAFIQ_KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() } ?: releasePass
         if (releaseStore != null && releasePass.isNotEmpty()) {
             create("rafiq") {
                 storeFile = releaseStore
-                storePassword = releasePass
+                storePassword = storePass
                 keyAlias = "rafiq"
                 keyPassword = releasePass
             }
