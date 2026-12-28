@@ -1,0 +1,6 @@
+commit cc1f2c439402f003ef1b602c16a9c7fc0385137e
+run 161
+build-tools 37.0.0
+b8d597605477d2345243afd104a8a13d9e733ba3572d5a6867448e124aca4595  Rafiq-full-unsigned.apk
+6ca8f1ca935c9f2f459af08e4bc25399f623d7f82b6b8e683bc7c85e98f4b329  Rafiq-lite-unsigned.apk
+2defad215d7ff52968a409cde528cdaef7918b115e276b8e3378ca7a178e4180  apksigner.jar
